@@ -1,0 +1,28 @@
+# Virtual Environment & Python Cache
+myvenv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Environment & Local Database
+.env
+*.db
+*.sqlite
+*.sqlite3
+
+# Runtime & Temp Data
+temp_data/
+*.parquet
+*.npz
+*.npy
+
+# Personal Dev Tools & Local Tests
+dev_cli.py
+test.py
+Test files/
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/

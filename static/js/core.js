@@ -1,0 +1,487 @@
+/**
+ * core.js — Global DRY Utilities, API Client, Progress Controller, Chart, Dropdown & Bulb Managers
+ */
+window.AppCore = (function () {
+    "use strict";
+
+    let progressInterval = null;
+    let activeAbortController = null;
+    let currentOpenFixedDropdown = null;
+    const globalCharts = new Map();
+
+    // 1. XSS Escaping & Data Formatters
+    function esc(v) {
+        return String(v ?? "")
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function isUnnamedCol(colName) {
+        return /^unnamed:\s*\d+$/i.test(String(colName).trim());
+    }
+
+    function getValidColumns(columnsProfile) {
+        return Object.keys(columnsProfile || {}).filter(c => !isUnnamedCol(c) && !columnsProfile[c]?.is_constant);
+    }
+
+    function fmtNum(n) {
+        if (n === null || n === undefined || isNaN(n)) return "—";
+        const num = Number(n);
+        if (Math.abs(num) >= 1000) return num.toLocaleString(undefined, { maximumFractionDigits: 1 });
+        if (Number.isInteger(num)) return String(num);
+        return String(Number(num.toFixed(2)));
+    }
+
+    function truncateLabel(lbl, maxLen = 14) {
+        const s = String(lbl ?? "");
+        return s.length > maxLen ? s.slice(0, maxLen - 1) + "…" : s;
+    }
+
+    function formatToDDMMYYYY(isoDateStr) {
+    if (!isoDateStr || !isoDateStr.includes("-")) return isoDateStr;
+    const parts = isoDateStr.split("-");
+    // What if time is attached? "2026-12-01T12:00:00"
+    return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : isoDateStr;
+}
+
+    // 2. Unified Toast Notification
+    function showToast(message, type = "info") {
+        let container = document.getElementById("toast-container");
+        if (!container) {
+            container = document.createElement("div");
+            container.id = "toast-container";
+            document.body.appendChild(container);
+        }
+        const toast = document.createElement("div");
+        toast.className = `toast-msg ${type}`;
+        const icon = type === "success" ? "✅" : type === "error" ? "❌" : "ℹ️";
+        toast.innerHTML = `<span>${icon}</span> <span>${esc(message)}</span>`;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.opacity = "0";
+            toast.style.transform = "translateX(30px)";
+            toast.style.transition = "all 0.25s ease";
+            setTimeout(() => toast.remove(), 250);
+        }, 3200);
+    }
+
+    // 3. Button Spinner Loader
+    function setBtnLoading(btn, isLoading, loadingText = "Processing...") {
+        if (!btn) return;
+        if (isLoading) {
+            btn.dataset.origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="btn-spinner"></span>${loadingText}`;
+        } else {
+            btn.disabled = false;
+            if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+        }
+    }
+
+    // 4. Central API Caller
+    async function apiCall(url, opts = {}) {
+        try {
+            const res = await fetch(url, opts);
+            if (res.status === 401) {
+                document.getElementById("dashboard-view")?.classList.add("hidden");
+                document.getElementById("login-view")?.classList.remove("hidden");
+                throw new Error("Session expired, please login again.");
+            }
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                const detail = Array.isArray(body.detail)
+                    ? body.detail.map(d => d.msg).join(", ")
+                    : body.detail;
+                throw new Error(detail || `Request failed (${res.status})`);
+            }
+            return body;
+        } catch (err) {
+            console.error("API Error:", err.message);
+            throw err;
+        }
+    }
+
+    // 5. Reusable File & Blob Download Helpers
+    function triggerDownload(href, filename) {
+        const a = document.createElement("a");
+        a.style.display = "none";
+        a.href = href;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 250);
+    }
+
+    async function downloadApiBlob(url, fallbackFilename) {
+        const res = await fetch(url);
+        if (res.status === 401) {
+            document.getElementById("dashboard-view")?.classList.add("hidden");
+            document.getElementById("login-view")?.classList.remove("hidden");
+            throw new Error("Session expired.");
+        }
+        if (!res.ok) throw new Error(`Export failed (${res.status})`);
+
+        let filename = fallbackFilename;
+        const disp = res.headers.get("Content-Disposition");
+        if (disp && disp.includes("filename=")) {
+            const match = disp.match(/filename="?([^"]+)"?/);
+            if (match && match[1]) filename = match[1];
+        }
+        const blob = await res.blob();
+        const objUrl = window.URL.createObjectURL(blob);
+        triggerDownload(objUrl, filename);
+        setTimeout(() => window.URL.revokeObjectURL(objUrl), 400);
+    }
+
+    // 6. Reusable Chart.js Instance Manager
+    const Charts = {
+        render(canvasId, config, customRegistry = globalCharts) {
+            if (customRegistry.has(canvasId)) {
+                try { customRegistry.get(canvasId).destroy(); } catch (e) {}
+                customRegistry.delete(canvasId);
+            }
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return null;
+            const inst = new Chart(canvas.getContext("2d"), config);
+            customRegistry.set(canvasId, inst);
+            return inst;
+        },
+        mountInWrapper(wrapperId, canvasId, config, customRegistry = globalCharts) {
+            const wrapper = document.getElementById(wrapperId);
+            if (!wrapper) return null;
+            if (customRegistry.has(canvasId)) {
+                try { customRegistry.get(canvasId).destroy(); } catch (e) {}
+                customRegistry.delete(canvasId);
+            }
+            wrapper.innerHTML = `<canvas id="${canvasId}"></canvas>`;
+            return this.render(canvasId, config, customRegistry);
+        },
+        destroyAll(customRegistry = globalCharts) {
+            customRegistry.forEach(ch => { try { ch.destroy(); } catch (e) {} });
+            customRegistry.clear();
+        }
+    };
+
+    // 7. Reusable 3-Dots Dropdown Positioning Manager
+    function bindFixedDropdown(dropBtn, dropMenu) {
+        dropBtn.onclick = (e) => {
+            e.stopPropagation();
+            if (currentOpenFixedDropdown && currentOpenFixedDropdown !== dropMenu) {
+                currentOpenFixedDropdown.classList.remove("show");
+            }
+            if (dropMenu.classList.contains("show")) {
+                dropMenu.classList.remove("show");
+                currentOpenFixedDropdown = null;
+                return;
+            }
+            dropMenu.classList.add("show");
+            const btnRect = dropBtn.getBoundingClientRect();
+            const menuH = dropMenu.offsetHeight;
+            const menuW = dropMenu.offsetWidth;
+            const openUp = (window.innerHeight - btnRect.bottom) < menuH + 12;
+            dropMenu.style.top = `${openUp ? Math.max(8, btnRect.top - menuH - 6) : btnRect.bottom + 6}px`;
+            dropMenu.style.left = `${Math.max(8, btnRect.right - menuW)}px`;
+            currentOpenFixedDropdown = dropMenu;
+        };
+    }
+
+    function closeFixedDropdown() {
+        if (currentOpenFixedDropdown) {
+            currentOpenFixedDropdown.classList.remove("show");
+            currentOpenFixedDropdown = null;
+        }
+    }
+
+    // 8. Section Fade Switcher & Unified Sidebar State Manager
+    function fadeSwitchSection(hideEl, showEl, onShown) {
+        if (hideEl) hideEl.classList.add("hidden-section");
+        if (showEl) showEl.classList.remove("hidden-section");
+        if (typeof onShown === "function") onShown();
+    }
+
+    function setSidebarCollapsed(isCollapsed, showNudge = false, hideTopIcons = false) {
+        const sidebar = document.getElementById("sidebar");
+        const sidebarNudge = document.getElementById("sidebar-nudge");
+        const topLinks = document.getElementById("top-action-links");
+
+        if (sidebar) {
+            sidebar.classList.toggle("collapsed", isCollapsed);
+            document.body.classList.toggle("sidebar-is-collapsed", isCollapsed);
+            document.documentElement.style.setProperty("--sidebar-offset", isCollapsed ? "0px" : "260px");
+        }
+        if (sidebarNudge) sidebarNudge.classList.toggle("hidden", !showNudge);
+        if (topLinks) topLinks.classList.toggle("hidden", hideTopIcons);
+    }
+
+    // 9. Global Flying Progress Widget Controller
+    const Progress = {
+        start(titleText, statusText, initialPct = 15, stepText = null, abortCtrl = null) {
+            activeAbortController = abortCtrl;
+            const pw = document.getElementById("progress-widget");
+            const fi = document.getElementById("floating-icon");
+            const pt = document.getElementById("progress-title");
+            const pf = document.getElementById("progress-fill");
+            const ps = document.getElementById("progress-status");
+
+            if (pw) pw.classList.remove("widget-hidden");
+            if (fi) fi.classList.add("icon-hidden");
+            if (pt) pt.textContent = titleText;
+            if (pf) {
+                pf.style.width = `${initialPct}%`;
+                pf.style.backgroundColor = "var(--accent)";
+            }
+            if (ps) ps.textContent = statusText;
+
+            if (progressInterval) clearInterval(progressInterval);
+            if (stepText) {
+                let pct = initialPct;
+                progressInterval = setInterval(() => {
+                    if (pct < 88) {
+                        pct = Math.min(88, pct + Math.floor(Math.random() * 8) + 4);
+                        if (pf) pf.style.width = `${pct}%`;
+                        if (ps) ps.textContent = `${pct}% • ${stepText}`;
+                    }
+                }, 400);
+            }
+        },
+        complete(titleText, statusText) {
+            if (progressInterval) { clearInterval(progressInterval); progressInterval = null; }
+            activeAbortController = null;
+            const pt = document.getElementById("progress-title");
+            const pf = document.getElementById("progress-fill");
+            const ps = document.getElementById("progress-status");
+            if (pf) { pf.style.width = "100%"; pf.style.backgroundColor = "#10b981"; }
+            if (pt && titleText) pt.textContent = titleText;
+            if (ps && statusText) ps.textContent = statusText;
+            setTimeout(() => this.hide(), 600);
+        },
+        fail(titleText, errorMsg) {
+            if (progressInterval) { clearInterval(progressInterval); progressInterval = null; }
+            activeAbortController = null;
+            const pt = document.getElementById("progress-title");
+            const pf = document.getElementById("progress-fill");
+            const ps = document.getElementById("progress-status");
+            if (pf) { pf.style.width = "100%"; pf.style.backgroundColor = "var(--danger)"; }
+            if (pt) pt.textContent = titleText || "Failed";
+            if (ps) ps.textContent = errorMsg || "Error";
+        },
+        hide() {
+            if (progressInterval) { clearInterval(progressInterval); progressInterval = null; }
+            activeAbortController = null;
+            const pw = document.getElementById("progress-widget");
+            const fi = document.getElementById("floating-icon");
+            const pf = document.getElementById("progress-fill");
+            pw?.classList.add("widget-hidden");
+            fi?.classList.add("icon-hidden");
+            if (pf) pf.style.width = "0%";
+        },
+        terminate() {
+            if (!activeAbortController) {
+                this.hide();
+                return;
+            }
+            activeAbortController.abort();
+            activeAbortController = null;
+            this.fail("Upload Terminated", "Cancelled by user");
+            showToast("Upload terminated.", "info");
+            setTimeout(() => this.hide(), 1200);
+        }
+    };
+
+    // 10. Global Floating Insights Bulb Notepad (Reusable across Profiler, Workspace, SentimentIQ)
+    const Bulb = {
+        uploadId: null,
+        insights: [],
+        activeSectionLabel: "Data Profiler",
+        taggedFeature: null,
+        onDirtyCallback: null,
+
+        ensureDOM() {
+            if (document.getElementById("bulb-drawer")) return;
+            const drawer = document.createElement("div");
+            drawer.id = "bulb-drawer";
+            drawer.className = "hidden";
+            drawer.style.cssText = "position: fixed; bottom: 5.5rem; right: 2rem; width: 380px; max-height: 72vh; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 20px 40px rgba(15,23,42,0.18); z-index: 9996; display: flex; flex-direction: column; overflow: hidden;";
+            drawer.innerHTML = `
+                <div style="padding: 1rem 1.25rem; background: #f8fafc; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h4 style="margin: 0; font-size: 1rem; color: var(--text-main);">💡 Session Insights Notepad</h4>
+                        <span id="bulb-active-section-tag" style="font-size: 0.76rem; color: var(--accent); font-weight: 600;">Section: High-Level Observations</span>
+                    </div>
+                    <button id="btn-close-bulb-drawer" class="btn-icon" style="font-size: 1.25rem;">&times;</button>
+                </div>
+                <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);">
+                    <textarea id="bulb-note-input" rows="3" placeholder="Write your observation or anomaly note here..." style="width: 100%; padding: 0.65rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.88rem; resize: none; outline: none;"></textarea>
+                    <button id="btn-save-bulb-note" class="btn-primary" style="margin-top: 0.5rem; padding: 0.55rem;">+ Add Insight Bullet</button>
+                </div>
+                <div id="bulb-notes-list" style="flex: 1; overflow-y: auto; padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 1rem;"></div>
+            `;
+            document.body.appendChild(drawer);
+
+            document.getElementById("floating-bulb")?.addEventListener("click", () => {
+                document.getElementById("bulb-drawer")?.classList.toggle("hidden");
+            });
+            document.getElementById("btn-close-bulb-drawer")?.addEventListener("click", () => {
+                document.getElementById("bulb-drawer")?.classList.add("hidden");
+            });
+            document.getElementById("btn-save-bulb-note")?.addEventListener("click", () => this.saveNote());
+        },
+
+        setVisible(visible) {
+            this.ensureDOM();
+            const bulb = document.getElementById("floating-bulb");
+            const drawer = document.getElementById("bulb-drawer");
+            if (bulb) bulb.classList.toggle("hidden", !visible);
+            if (!visible && drawer) drawer.classList.add("hidden");
+        },
+
+        setSection(label) {
+            this.activeSectionLabel = label || "Data Profiler";
+            const tag = document.getElementById("bulb-active-section-tag");
+            if (tag && !this.taggedFeature) tag.textContent = `Section: ${this.activeSectionLabel}`;
+        },
+
+        openForFeature(featureName) {
+            this.ensureDOM();
+            this.taggedFeature = featureName;
+            const drawer = document.getElementById("bulb-drawer");
+            const input = document.getElementById("bulb-note-input");
+            const tag = document.getElementById("bulb-active-section-tag");
+            drawer?.classList.remove("hidden");
+            if (tag) tag.textContent = `Tagging Feature: ${featureName}`;
+            input?.focus();
+        },
+
+        async init(uploadId, onDirtyCallback = null) {
+            this.ensureDOM();
+            this.uploadId = uploadId;
+            this.onDirtyCallback = onDirtyCallback;
+            this.taggedFeature = null;
+            if (!uploadId) {
+                this.insights = [];
+                this.render();
+                return;
+            }
+            try {
+                const res = await apiCall(`/api/insight/${uploadId}`);
+                this.insights = res.insights || [];
+                this.render();
+            } catch (e) {}
+        },
+
+        async saveNote() {
+            const input = document.getElementById("bulb-note-input");
+            const noteText = input?.value.trim();
+            if (!noteText || !this.uploadId) return;
+
+            const sectionLabel = this.taggedFeature
+                ? `${this.activeSectionLabel} • ${this.taggedFeature}`
+                : this.activeSectionLabel;
+
+            try {
+                await apiCall("/api/insight", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ upload_id: this.uploadId, chart_type: sectionLabel, note: noteText })
+                });
+                input.value = "";
+                this.taggedFeature = null;
+                this.setSection(this.activeSectionLabel);
+                if (typeof this.onDirtyCallback === "function") this.onDirtyCallback();
+                await this.init(this.uploadId, this.onDirtyCallback);
+                showToast("Note Added", "success");
+            } catch (err) {
+                showToast(err.message, "error");
+            }
+        },
+
+        render() {
+            const badge = document.getElementById("bulb-badge-count");
+            const listEl = document.getElementById("bulb-notes-list");
+            if (badge) badge.textContent = this.insights.length;
+            if (!listEl) return;
+
+            if (this.insights.length === 0) {
+                listEl.innerHTML = `<div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 1.5rem 0;">No observations recorded yet. Switch to any tab and note down your key takeaways!</div>`;
+                return;
+            }
+
+            const legacyProfilerTabs = new Set([
+                "High-Level Observations", "Metrics & Distributions",
+                "Segments & Groups", "Timeline Trends", "Text Analysis & Sentiment"
+            ]);
+            const normalizeCat = (raw) => {
+                const s = String(raw || "Data Profiler").trim();
+                const parts = s.split(" • ");
+                if (legacyProfilerTabs.has(parts[0].trim())) {
+                    return parts.length > 1 ? `Data Profiler • ${parts.slice(1).join(" • ")}` : "Data Profiler";
+                }
+                return s;
+            };
+
+            const grouped = {};
+            this.insights.forEach(ins => {
+                const cat = normalizeCat(ins.chart_type);
+                if (!grouped[cat]) grouped[cat] = [];
+                grouped[cat].push(ins);
+            });
+            
+            listEl.innerHTML = Object.entries(grouped).map(([cat, items]) => `
+                <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem;">
+                    <div style="font-size: 0.78rem; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 0.4rem;">${esc(cat)}</div>
+                    <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.86rem; color: var(--text-main); display: flex; flex-direction: column; gap: 0.35rem;">
+                        ${items.map(it => `<li>${esc(it.note)}</li>`).join("")}
+                    </ul>
+                </div>
+            `).join("");
+        },
+
+        getCount() { return this.insights.length; },
+        clear() { this.uploadId = null; this.insights = []; this.render(); this.setVisible(false); }
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const pw = document.getElementById("progress-widget");
+        const fi = document.getElementById("floating-icon");
+        document.getElementById("btn-min-progress")?.addEventListener("click", () => {
+            pw?.classList.add("widget-hidden");
+            fi?.classList.remove("icon-hidden");
+        });
+        fi?.addEventListener("click", () => {
+            fi.classList.add("icon-hidden");
+            pw?.classList.remove("widget-hidden");
+        });
+        document.getElementById("btn-terminate-upload")?.addEventListener("click", () => Progress.terminate());
+
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest(".action-dropdown")) {
+                closeFixedDropdown();
+                document.querySelectorAll(".chart-action-menu.show").forEach(m => m.classList.remove("show"));
+            }
+        });
+        window.addEventListener("resize", closeFixedDropdown);
+        window.addEventListener("scroll", closeFixedDropdown, true);
+    });
+
+    return {
+        esc,
+        isUnnamedCol,
+        fmtNum,
+        truncateLabel,
+        formatToDDMMYYYY,
+        showToast,
+        setBtnLoading,
+        apiCall,
+        triggerDownload,
+        downloadApiBlob,
+        Charts,
+        bindFixedDropdown,
+        closeFixedDropdown,
+        fadeSwitchSection,
+        setSidebarCollapsed,
+        getValidColumns,
+        Progress,
+        Bulb
+    };
+})();
