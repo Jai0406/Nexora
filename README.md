@@ -524,3 +524,11 @@ python dev_cli.py
 6. **Fail soft, say why.** Skipped pipeline steps, fallback LLMs, unconfigured SMTP and refused charts all report a reason rather than breaking.
 7. **Govern by default.** Quotas, kill-switches, warnings, storage visibility and purge tools are part of the product, not an afterthought.
 8. **Least privilege.** Ownership checks, role dependencies and whitelisted fields keep every action within its owner's boundary.
+
+---
+
+## License
+
+Copyright (C) 2026 Jai Verma.
+
+This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see the [LICENSE](LICENSE) file for details.
