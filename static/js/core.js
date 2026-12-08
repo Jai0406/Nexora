@@ -319,10 +319,12 @@ window.AppCore = (function () {
             `;
             document.body.appendChild(drawer);
 
-            document.getElementById("floating-bulb")?.addEventListener("click", () => {
+            document.getElementById("floating-bulb")?.addEventListener("click", (e) => {
+                e.stopPropagation();
                 document.getElementById("bulb-drawer")?.classList.toggle("hidden");
             });
-            document.getElementById("btn-close-bulb-drawer")?.addEventListener("click", () => {
+            document.getElementById("btn-close-bulb-drawer")?.addEventListener("click", (e) => {
+                e.stopPropagation();
                 document.getElementById("bulb-drawer")?.classList.add("hidden");
             });
             document.getElementById("btn-save-bulb-note")?.addEventListener("click", () => this.saveNote());
@@ -458,6 +460,17 @@ window.AppCore = (function () {
             if (!e.target.closest(".action-dropdown")) {
                 closeFixedDropdown();
                 document.querySelectorAll(".chart-action-menu.show").forEach(m => m.classList.remove("show"));
+            }
+
+            const bulbDrawer = document.getElementById("bulb-drawer");
+            if (bulbDrawer && !bulbDrawer.classList.contains("hidden")) {
+                const clickedInsideBulb = e.target.closest("#bulb-drawer, #floating-bulb");
+                const clickedNoteTrigger = e.target.closest(
+                    '[id^="add-ins-"], [id^="note-btn-"], #btn-prof-add-advice-note, #btn-sent-add-advice-note, #btn-orion-add-advice-note'
+                );
+                if (!clickedInsideBulb && !clickedNoteTrigger) {
+                    bulbDrawer.classList.add("hidden");
+                }
             }
         });
         window.addEventListener("resize", closeFixedDropdown);

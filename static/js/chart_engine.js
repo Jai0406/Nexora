@@ -48,16 +48,23 @@ window.ChartRenderer = (function () {
 
     // 2. Overview Missing Values Bar Config
     function buildMissingBarConfig(displayPairs, onOtherClick) {
+        const minSlots = 12;
+        const padCount = Math.max(0, minSlots - displayPairs.length);
+        const paddedLabels = [...displayPairs.map(p => p.label), ...Array(padCount).fill("")];
+        const paddedData = [...displayPairs.map(p => p.val), ...Array(padCount).fill(null)];
+        const paddedColors = [...displayPairs.map(p => p.isOther ? "#6366f1" : "#ef4444"), ...Array(padCount).fill("transparent")];
+
         return {
             type: "bar",
             data: {
-                labels: displayPairs.map(p => p.label),
+                labels: paddedLabels,
                 datasets: [{
                     label: "Missing Cells",
-                    data: displayPairs.map(p => p.val),
-                    backgroundColor: displayPairs.map(p => p.isOther ? "#6366f1" : "#ef4444"),
+                    data: paddedData,
+                    backgroundColor: paddedColors,
                     borderRadius: 5,
-                    minBarLength: 6
+                    minBarLength: 6,
+                    maxBarThickness: 58
                 }]
             },
             options: {
@@ -80,14 +87,17 @@ window.ChartRenderer = (function () {
                 plugins: {
                     legend: { display: false },
                     tooltip: {
+                        filter: (item) => item.dataIndex < displayPairs.length,
                         callbacks: {
                             title: (items) => {
                                 const p = displayPairs[items[0]?.dataIndex];
-                                return p?.isOther ? `Other (${p.otherCount} remaining columns)` : (p?.label || "");
+                                if (!p) return "";
+                                return p.isOther ? `Other (${p.otherCount} remaining columns)` : (p.label || "");
                             },
                             label: (item) => {
                                 const p = displayPairs[item.dataIndex];
-                                if (p?.isOther) return `Combined Missing Cells: ${p.val.toLocaleString()} (Click to view columns)`;
+                                if (!p) return null;
+                                if (p.isOther) return `Combined Missing Cells: ${p.val.toLocaleString()} (Click to view columns)`;
                                 return `Missing Cells: ${p.val.toLocaleString()} (${p.pct}% Nulls)`;
                             }
                         }
@@ -389,7 +399,8 @@ window.ChartRenderer = (function () {
                             ? ["#4f46e5", "#10b981", "#f59e0b", "#06b6d4", "#ec4899", "#8b5cf6", "#14b8a6", "#f43f5e", "#64748b"]
                             : barColors,
                         borderRadius: isPie ? 0 : 5,
-                        minBarLength: isPie ? 0 : 6
+                        minBarLength: isPie ? 0 : 6,
+                        ...(isPie ? {} : { maxBarThickness: 58 })
                     }]
                 },
                 options: {
