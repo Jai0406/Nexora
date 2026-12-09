@@ -6,7 +6,7 @@
     <title>Nexora</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22 fill=%22none%22%3E %3Cpolygon points=%2260,8 22,30 60,52%22 fill=%22%233b82f6%22 /%3E %3Cpolygon points=%2222,30 44,47 22,60%22 fill=%22%232563eb%22 /%3E %3Cpolygon points=%2222,60 44,47 44,73%22 fill=%22%2393c5fd%22 /%3E %3Cpolygon points=%2222,60 44,73 22,90%22 fill=%22%232563eb%22 /%3E %3Cpolygon points=%2222,90 44,73 60,92%22 fill=%22%233b82f6%22 /%3E %3Cpolygon points=%2260,8 98,30 76,47%22 fill=%22%23a855f7%22 /%3E %3Cpolygon points=%2260,8 76,47 60,52%22 fill=%22%23c084fc%22 /%3E %3Cpolygon points=%2260,52 76,47 76,73%22 fill=%22%23d8b4fe%22 /%3E %3Cpolygon points=%2298,30 98,60 76,47%22 fill=%22%239333ea%22 /%3E %3Cpolygon points=%2298,60 76,73 76,47%22 fill=%22%23a855f7%22 /%3E %3Cpolygon points=%2222,90 60,112 60,92%22 fill=%22%2306b6d4%22 /%3E %3Cpolygon points=%2260,92 60,112 98,90%22 fill=%22%2314b8a6%22 /%3E %3Cpolygon points=%2244,73 76,73 60,92%22 fill=%22%232dd4bf%22 /%3E %3Cpolygon points=%2276,73 98,60 98,90%22 fill=%22%230d9488%22 /%3E %3Cpolygon points=%2276,73 98,90 60,92%22 fill=%22%2322d3ee%22 /%3E %3Cpolygon points=%2244,47 76,60 44,73%22 fill=%22%23ffffff%22 /%3E %3C/svg%3E">
     <script>try{var r=document.documentElement.classList;if(sessionStorage.getItem("nexora_after_logout"))r.add("skip-splash");else if(sessionStorage.getItem("nexora_booted"))r.add("fast-splash");}catch(e){}</script>
-    <link rel="stylesheet" href="/static/css/style.css?v=32">
+    <link rel="stylesheet" href="/static/css/style.css?v=1">
     <!-- Chart.js CDN + Boxplot Plugin -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@sgratzl/chartjs-chart-boxplot@4.4.4/build/index.umd.min.js"></script>
@@ -43,7 +43,7 @@
         <div class="nexora-splash-inner">
             <svg aria-hidden="true" class="nexora-splash-logo"><use href="#nexora-logo"/></svg>
             <h1 class="nexora-splash-title">Nexora</h1>
-            <p class="nexora-splash-tagline">Intelligence — Beyond Data.</p>
+            <p class="nexora-splash-tagline">Intelligence — Beyond Data</p>
             <div class="nexora-splash-bar"><div class="nexora-splash-bar-fill"></div></div>
         </div>
     </div>
@@ -53,7 +53,7 @@
         <div class="nexora-splash-inner">
             <svg aria-hidden="true" class="nexora-splash-logo"><use href="#nexora-logo"/></svg>
             <h1 class="nexora-splash-title">Nexora</h1>
-            <p class="nexora-splash-tagline">Intelligence — Beyond Data.</p>
+            <p class="nexora-splash-tagline">Intelligence — Beyond Data</p>
             <div class="nexora-splash-bar"><div class="nexora-splash-bar-fill"></div></div>
             <p class="nexora-splash-status">Logging out…</p>
             <p class="nexora-splash-sub">Securing your session &amp; closing workspace</p>
@@ -74,7 +74,7 @@
                 <svg aria-hidden="true" style="width: 64px; height: 64px; margin-bottom: 0.6rem;"><use href="#nexora-logo"/></svg>
                 <h1 class="brand-title-large" style="margin-bottom: 0;">Nexora</h1>
             </div>
-            <p class="login-subtitle">Intelligence — Beyond Data.</p>
+            <p class="login-subtitle">Intelligence — Beyond Data</p>
             <form id="login-form">
                 <div class="form-group">
                     <label for="username">Username / Email Address</label>
@@ -82,7 +82,13 @@
                 </div>
                 <div class="form-group">
                     <label for="password">Password</label>
-                    <input type="password" id="password" name="password" required>
+                    <div class="pwd-input-wrap">
+                        <input type="password" id="password" name="password" required>
+                        <button type="button" class="pwd-eye-btn" data-toggle-pwd="password" aria-label="Show password" title="Show password">
+                            <svg class="icon-eye-open hidden" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            <svg class="icon-eye-closed" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/></svg>
+                        </button>
+                    </div>
                 </div>
                 
                 <!-- Forgot Password Blue Hyperlink -->
@@ -92,6 +98,27 @@
 
                 <button type="submit" class="btn-primary" id="login-btn">Sign In</button>
                 <div id="login-error" class="hidden"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Forgot Password Custom Modal -->
+    <div id="forgot-pwd-modal" class="hidden system-modal-overlay" style="z-index: 10020;">
+        <div class="system-modal-box" style="text-align: left; max-width: 420px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                <h3 style="margin: 0; font-size: 1.25rem; color: var(--text-main);">Reset Password</h3>
+                <button type="button" id="close-forgot-pwd-modal" class="btn-icon" style="font-size: 1.5rem; line-height: 1;">&times;</button>
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.25rem; line-height: 1.45;">Please enter your registered email address to get a secure password setup link.</p>
+            <form id="forgot-pwd-form">
+                <div class="form-group" style="margin-bottom: 1.25rem;">
+                    <label for="forgot-pwd-email">Registered Email Address</label>
+                    <input type="email" id="forgot-pwd-email" placeholder="e.g. name@company.com" required autocomplete="email">
+                </div>
+                <div style="display: flex; gap: 0.75rem;">
+                    <button type="button" id="cancel-forgot-pwd" class="btn-secondary" style="flex: 1;">Cancel</button>
+                    <button type="submit" id="btn-submit-forgot-pwd" class="btn-primary" style="flex: 1.3;">Send Reset Link</button>
+                </div>
             </form>
         </div>
     </div>
@@ -958,9 +985,36 @@
                     <div id="pwd-alert" class="hidden" style="padding: 1rem; border-radius: 6px; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; font-weight: 500; font-size: 0.95rem;"></div>
 
                     <form id="change-password-form" style="display: flex; flex-direction: column; gap: 1.25rem;">
-                        <div class="form-group" style="margin-bottom: 0;"><label>Current Password</label><input type="password" id="pwd-old" required></div>
-                        <div class="form-group" style="margin-bottom: 0;"><label>New Password</label><input type="password" id="pwd-new" required></div>
-                        <div class="form-group" style="margin-bottom: 0;"><label>Confirm New Password</label><input type="password" id="pwd-confirm" required></div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Current Password</label>
+                            <div class="pwd-input-wrap">
+                                <input type="password" id="pwd-old" required>
+                                <button type="button" class="pwd-eye-btn" data-toggle-pwd="pwd-old" aria-label="Show password" title="Show password">
+                                    <svg class="icon-eye-open hidden" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                    <svg class="icon-eye-closed" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>New Password</label>
+                            <div class="pwd-input-wrap">
+                                <input type="password" id="pwd-new" required>
+                                <button type="button" class="pwd-eye-btn" data-toggle-pwd="pwd-new" aria-label="Show password" title="Show password">
+                                    <svg class="icon-eye-open hidden" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                    <svg class="icon-eye-closed" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label>Confirm New Password</label>
+                            <div class="pwd-input-wrap">
+                                <input type="password" id="pwd-confirm" required>
+                                <button type="button" class="pwd-eye-btn" data-toggle-pwd="pwd-confirm" aria-label="Show password" title="Show password">
+                                    <svg class="icon-eye-open hidden" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                    <svg class="icon-eye-closed" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/></svg>
+                                </button>
+                            </div>
+                        </div>
                         
                         <div style="margin-top: 1rem;">
                             <button type="submit" class="btn-primary" style="width: 100%;">Update Password</button>
@@ -1625,6 +1679,6 @@
     <script src="/static/js/admin.js?v=1"></script>
     <script src="/static/js/data_processing.js?v=1"></script>
     <script src="/static/js/sentiment.js?v=1"></script>
-    <script src="/static/js/app.js?v=1"></script>
+    <script src="/static/js/app.js?v=4"></script>
 </body>
 </html>

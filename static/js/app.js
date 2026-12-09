@@ -571,18 +571,75 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    document.getElementById("forgot-pwd-link")?.addEventListener("click", async (e) => {
+    function setPwdVisibility(wrap, show) {
+        if (!wrap) return;
+        const input = wrap.querySelector("input");
+        const btn = wrap.querySelector("[data-toggle-pwd]");
+        if (!input || !btn) return;
+        input.type = show ? "text" : "password";
+        btn.querySelector(".icon-eye-open")?.classList.toggle("hidden", !show);
+        btn.querySelector(".icon-eye-closed")?.classList.toggle("hidden", show);
+        btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        btn.title = show ? "Hide password" : "Show password";
+    }
+
+    document.querySelectorAll(".pwd-input-wrap").forEach(wrap => {
+        const input = wrap.querySelector("input");
+        const btn = wrap.querySelector("[data-toggle-pwd]");
+        if (!input || !btn) return;
+
+        setPwdVisibility(wrap, false);
+
+        btn.addEventListener("click", () => {
+            setPwdVisibility(wrap, input.type === "password");
+            input.focus();
+        });
+
+        wrap.addEventListener("focusout", (e) => {
+            if (!e.relatedTarget || !wrap.contains(e.relatedTarget)) {
+                setPwdVisibility(wrap, false);
+            }
+        });
+    });
+
+    const forgotModal = document.getElementById("forgot-pwd-modal");
+    const forgotForm = document.getElementById("forgot-pwd-form");
+    const forgotEmailInput = document.getElementById("forgot-pwd-email");
+    const closeForgotModal = () => {
+        forgotModal?.classList.add("hidden");
+        forgotForm?.reset();
+    };
+
+    document.getElementById("forgot-pwd-link")?.addEventListener("click", (e) => {
         e.preventDefault();
-        const emailInput = prompt("Please provide your registered email address:");
-        if (!emailInput || !emailInput.trim()) return;
+        forgotModal?.classList.remove("hidden");
+        forgotEmailInput?.focus();
+    });
+    document.getElementById("close-forgot-pwd-modal")?.addEventListener("click", closeForgotModal);
+    document.getElementById("cancel-forgot-pwd")?.addEventListener("click", closeForgotModal);
+    forgotModal?.addEventListener("click", (e) => {
+        if (e.target === forgotModal) closeForgotModal();
+    });
+
+    forgotForm?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const emailVal = forgotEmailInput?.value.trim();
+        if (!emailVal) return;
+        const submitBtn = document.getElementById("btn-submit-forgot-pwd");
+        setBtnLoading(submitBtn, true, "Sending...");
         try {
             const res = await apiCall("/api/forgot-password", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: emailInput.trim() })
+                body: JSON.stringify({ email: emailVal })
             });
+            closeForgotModal();
             showToast(res.message, "success");
-        } catch (err) { showToast(err.message, "error"); }
+        } catch (err) {
+            showToast(err.message, "error");
+        } finally {
+            setBtnLoading(submitBtn, false);
+        }
     });
 
     (async () => {
