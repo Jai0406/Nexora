@@ -244,15 +244,15 @@ window.SentimentEngine = (function () {
                 leftBody.innerHTML = `
                     <div style="display: flex; flex-direction: column; gap: 0.85rem;">
                         <div>
-                            <div style="font-size: 0.76rem; font-weight: 700; color: #e11d48; margin-bottom: 0.35rem;">NEGATIVE REPEATED PHRASES</div>
+                            <div style="font-size: 0.76rem; font-weight: 700; color: #e11d48; margin-bottom: 0.35rem;">NEGATIVE PHRASES</div>
                             <div class="sent-kw-wrap">${renderPills(kw.negative, "#ffe4e6", "#e11d48")}</div>
                         </div>
                         <div>
-                            <div style="font-size: 0.76rem; font-weight: 700; color: #16a34a; margin-bottom: 0.35rem;">POSITIVE REPEATED PHRASES</div>
+                            <div style="font-size: 0.76rem; font-weight: 700; color: #16a34a; margin-bottom: 0.35rem;">POSITIVE PHRASES</div>
                             <div class="sent-kw-wrap">${renderPills(kw.positive, "#dcfce7", "#16a34a")}</div>
                         </div>
                         <div>
-                            <div style="font-size: 0.76rem; font-weight: 700; color: #475569; margin-bottom: 0.35rem;">NEUTRAL REPEATED PHRASES</div>
+                            <div style="font-size: 0.76rem; font-weight: 700; color: #475569; margin-bottom: 0.35rem;">NEUTRAL PHRASES</div>
                             <div class="sent-kw-wrap">${renderPills(kw.neutral, "#f1f5f9", "#334155")}</div>
                         </div>
                     </div>

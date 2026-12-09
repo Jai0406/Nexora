@@ -39,7 +39,7 @@ def send_welcome_email(email_address: str, first_name: str, user_id: str, setup_
                 <a href="{setup_link}" style="background-color: #4f46e5; color: white; text-decoration: none; padding: 12px 25px; border-radius: 5px; font-weight: bold; display: inline-block;">Activate & Set Password</a>
               </div>
               
-              <p style="color: #555; font-size: 13px; margin-top: 20px;">For any technical issues, kindly reach out to IT Support at <a href="mailto:vermaj658@gmail.com" style="color: #4f46e5; text-decoration: none; font-weight: bold;">vermaj658@gmail.com</a>.</p>
+              <p style="color: #555; font-size: 13px; margin-top: 20px;">For any technical issues, kindly reach out to IT Support at <a href="mailto:ITsupport@nexora.com" style="color: #4f46e5; text-decoration: none; font-weight: bold;">ITsupport@nexora.com</a>.</p>
             </div>
           </body>
         </html>
@@ -83,7 +83,7 @@ def send_password_reset_email(email_address: str, username: str, reset_link: str
               <div style="text-align: center; margin-top: 30px; margin-bottom: 25px;">
                 <a href="{reset_link}" style="background-color: #4f46e5; color: white; text-decoration: none; padding: 12px 25px; border-radius: 5px; font-weight: bold; display: inline-block;">Reset My Password</a>
               </div>
-              <p style="color: #555; font-size: 14px; margin-top: 20px;">If you did not request a password reset, please ignore this email or contact IT Support at <a href="mailto:vermaj658@gmail.com" style="color: #4f46e5; text-decoration: none; font-weight: bold;">vermaj658@gmail.com</a>.</p>
+              <p style="color: #555; font-size: 14px; margin-top: 20px;">If you did not request a password reset, please ignore this email or contact IT Support at <a href="mailto:ITsupport@nexora.com" style="color: #4f46e5; text-decoration: none; font-weight: bold;">ITsupport@nexora.com</a>.</p>
             </div>
           </body>
         </html>
@@ -122,7 +122,7 @@ def send_quota_warning_email(email_address: str, username: str, used: int, limit
               <p style="color: #555; font-size: 16px;">Hello <strong>{safe_username}</strong>,</p>
               <p style="color: #555; font-size: 16px;">You have consumed <strong>{used} out of {limit}</strong> daily AI queries allocated to your workspace.</p>
               <p style="color: #555; font-size: 15px;">Once you reach 100% ({limit} queries), your AI features (Orion & SentimentIQ) will be automatically locked for the remainder of the day to govern API costs.</p>
-              <p style="color: #888; font-size: 13px; margin-top: 25px;">Need a higher limit for an urgent project? Contact your Admin or IT Support at vermaj658@gmail.com.</p>
+              <p style="color: #888; font-size: 13px; margin-top: 25px;">Need a higher limit for an urgent project? Contact your Admin or IT Support at ITsupport@nexora.com.</p>
             </div>
           </body>
         </html>

@@ -441,7 +441,7 @@ async def share_dataset(payload: config.ShareDatasetRequest, current_user: str =
     if meta.get("source_upload_id"):
         raise HTTPException(status_code=400, detail="Only the original dataset owner can share this file.")
 
-    target_raw = payload.recipient.strip()
+    target_raw = payload.recipient.strip().lstrip("@").strip()
     recipient_user = database.get_user_by_email(target_raw) or database.get_user(target_raw.lower())
     if not recipient_user:
         raise HTTPException(status_code=404, detail="No registered colleague found with that email or User ID.")
@@ -469,7 +469,7 @@ async def share_dataset(payload: config.ShareDatasetRequest, current_user: str =
         "fileManager"
     )
     rec_name = " ".join(filter(None, [recipient_user.get("first_name"), recipient_user.get("last_name")])) or recipient_user["username"]
-    return {"status": "success", "message": f"Dataset shared with {rec_name} (@{recipient_user['username']})."}
+    return {"status": "success", "message": f"File shared with {rec_name} (@{recipient_user['username']})."}
 
 
 @router.get("/api/my-shares")

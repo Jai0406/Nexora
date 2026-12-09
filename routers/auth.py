@@ -55,7 +55,7 @@ async def get_profile(current_user: str = Depends(auth.get_current_user)):
     user_data = database.get_user(current_user)
     if user_data:
         user_data.pop("hashed_password", None)
-    support_email = os.environ.get("IT_SUPPORT_EMAIL", "vermaj658@gmail.com")
+    support_email = os.environ.get("IT_SUPPORT_EMAIL", "ITsupport@nexora.com")
     return {"status": "success", "profile": user_data, "support_email": support_email}
 
 @router.put("/api/profile")
@@ -93,11 +93,12 @@ async def set_password(payload: config.SetPasswordRequest):
 @router.post("/api/forgot-password")
 @limiter.limit("3/minute")
 def forgot_password(payload: config.ForgotPasswordRequest, request: Request):
+    support_email = os.environ.get("IT_SUPPORT_EMAIL", "itsupport@nexora.com")
     user = database.get_user_by_email(payload.email)
     if not user:
         raise HTTPException(
             status_code=404,
-            detail="Can't find the user with this email. Please contact the IT team at vermaj658@gmail.com"
+            detail=f"Can't find the user with this email. Please contact the IT team at {support_email}"
         )
 
     reset_token = secrets.token_urlsafe(32)
@@ -114,7 +115,7 @@ def forgot_password(payload: config.ForgotPasswordRequest, request: Request):
     if not email_sent:
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to send reset email ({email_error}). Please contact IT team at vermaj658@gmail.com"
+            detail=f"Failed to send reset email ({email_error}). Please contact IT team at {support_email}"
         )
 
     return {

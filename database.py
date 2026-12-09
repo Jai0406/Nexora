@@ -660,7 +660,7 @@ def get_usage_activity(username: str, limit: int = 50):
 def get_user_by_email(email: str):
     with get_conn() as conn:
         row = conn.execute(
-            "SELECT * FROM users WHERE LOWER(email) = LOWER(?)", (email.strip(),)).fetchone()
+            "SELECT * FROM users WHERE LOWER(TRIM(email)) = LOWER(?)", (email.strip(),)).fetchone()
         return dict(row) if row else None
 
 def get_all_analysts_overview():
