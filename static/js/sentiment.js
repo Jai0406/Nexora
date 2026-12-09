@@ -879,9 +879,25 @@ window.SentimentEngine = (function () {
             document.getElementById("sent-cluster-explorer-modal")?.classList.add("hidden");
         });
         document.getElementById("btn-sent-ask-orion")?.addEventListener("click", triggerOrionVocAdvice);
+        const syncSentAdviceBtnState = () => {
+            const btn = document.getElementById("btn-sent-add-advice-note");
+            const advice = document.getElementById("sent-action-advice")?.textContent?.trim() || "";
+            if (!btn || !advice) return;
+            const ctx = `${SENTIMENT_META[state.activeSentiment]?.reportTitle || "Sentiment"} (${state.selectedCol})`;
+            const added = Bulb.hasNoteForContext(ctx, advice);
+            btn.disabled = added;
+            btn.textContent = added ? "Added to Notes ✓" : "Add to Notes";
+        };
+        document.addEventListener("bulb:updated", syncSentAdviceBtnState);
+
         document.getElementById("btn-sent-add-advice-note")?.addEventListener("click", () => {
-            const advice = document.getElementById("sent-action-advice")?.textContent || "";
-            Bulb.openForFeature(`${SENTIMENT_META[state.activeSentiment]?.reportTitle || "Sentiment"} (${state.selectedCol})`);
+            const advice = document.getElementById("sent-action-advice")?.textContent?.trim() || "";
+            const ctx = `${SENTIMENT_META[state.activeSentiment]?.reportTitle || "Sentiment"} (${state.selectedCol})`;
+            if (advice && Bulb.hasNoteForContext(ctx, advice)) {
+                syncSentAdviceBtnState();
+                return;
+            }
+            Bulb.openForFeature(ctx);
             const inp = document.getElementById("bulb-note-input");
             if (inp && advice) inp.value = advice;
         });

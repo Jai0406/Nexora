@@ -42,9 +42,6 @@ body { background-color: var(--bg); color: var(--text-main); height: 100vh; disp
     display: inline-flex; align-items: center; justify-content: center; transition: color 0.15s, background 0.15s;
 }
 .pwd-eye-btn:hover { color: var(--accent); background: #f1f5f9; }.form-group { margin-bottom: 1.25rem; }
-.form-group label { display: block; margin-bottom: 0.5rem; font-size: 0.85rem; font-weight: 600; color: var(--text-main); }
-.form-group input { width: 100%; padding: 0.85rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; transition: border-color 0.2s; }
-.form-group input:focus { outline: none; border-color: var(--accent); }
 
 .btn-primary { width: 100%; padding: 0.85rem 1.5rem; background-color: var(--accent); color: white; border: none; border-radius: 6px; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: all 0.2s; }
 .btn-primary:hover:not(:disabled) { background-color: var(--accent-hover); transform: translateY(-1px); }

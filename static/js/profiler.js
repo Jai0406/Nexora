@@ -935,25 +935,56 @@
             compareBtn.textContent = `View / Compare Selected (${selectedCount})`;
         }
 
+        const syncExplorerSelectionUI = () => {
+            const count = state.selectedCompareCols.size;
+            const isCapped = count >= 6;
+            if (hint) {
+                hint.textContent = isCapped
+                    ? "⚠️ Max 6 features can be compared at once (6/6 selected)."
+                    : `Select up to 6 features (${count}/6 selected).`;
+                hint.style.color = isCapped ? "#b45309" : "var(--text-muted)";
+            }
+            if (compareBtn) {
+                compareBtn.classList.toggle("hidden", count === 0);
+                compareBtn.textContent = `View / Compare Selected (${count})`;
+            }
+            grid.querySelectorAll(".explorer-col-chip").forEach(chip => {
+                const colName = chip.dataset.col;
+                const box = chip.querySelector("input[type='checkbox']");
+                const active = state.selectedCompareCols.has(colName);
+                const disabled = !active && isCapped;
+                if (box) {
+                    box.checked = active;
+                    box.disabled = disabled;
+                }
+                chip.style.borderColor = active ? "var(--accent)" : "var(--border)";
+                chip.style.background = active ? "#eef2ff" : "white";
+                chip.style.cursor = disabled ? "not-allowed" : "pointer";
+                chip.style.opacity = disabled ? "0.5" : "1";
+            });
+        };
+
         filtered.forEach(c => {
             const isChecked = state.selectedCompareCols.has(c);
             const isDisabled = !isChecked && capReached;
-            const lbl = document.createElement("label");
+            const lbl = document.createElement("div");
+            lbl.className = "explorer-col-chip";
+            lbl.dataset.col = c;
             lbl.style.cssText = `display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border: 1px solid ${isChecked ? "var(--accent)" : "var(--border)"}; border-radius: 8px; background: ${isChecked ? "#eef2ff" : "white"}; cursor: ${isDisabled ? "not-allowed" : "pointer"}; opacity: ${isDisabled ? "0.5" : "1"}; font-size: 0.85rem; user-select: none;`;
             lbl.innerHTML = `
-                <input type="checkbox" autocomplete="off" value="${esc(c)}" ${isChecked ? "checked" : ""} ${isDisabled ? "disabled" : ""}>
-                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${esc(c)}">${esc(c)}</span>
+                <input type="checkbox" autocomplete="off" tabindex="-1" style="pointer-events: none;" ${isChecked ? "checked" : ""} ${isDisabled ? "disabled" : ""}>
+                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;" title="${esc(c)}">${esc(c)}</span>
             `;
-            const cb = lbl.querySelector("input");
-            cb.onclick = (e) => e.stopPropagation();
-            cb.onchange = () => {
-                if (cb.checked) {
-                    if (state.selectedCompareCols.size < 6) state.selectedCompareCols.add(c);
-                } else {
+            lbl.addEventListener("click", (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (state.selectedCompareCols.has(c)) {
                     state.selectedCompareCols.delete(c);
+                } else if (state.selectedCompareCols.size < 6) {
+                    state.selectedCompareCols.add(c);
                 }
-                setTimeout(() => renderFeatureExplorer(), 0);
-            };
+                syncExplorerSelectionUI();
+            });
             grid.appendChild(lbl);
         });
     }
@@ -1022,7 +1053,12 @@
         if (body) body.classList.remove("hidden");
         
         const noteBtn = document.getElementById("btn-prof-add-advice-note");
-        if (noteBtn) noteBtn.classList.remove("hidden");
+        if (noteBtn) {
+            noteBtn.classList.remove("hidden");
+            const alreadyAdded = Bulb.hasNoteForContext("Orion Executive Narrative");
+            noteBtn.disabled = alreadyAdded;
+            noteBtn.textContent = alreadyAdded ? "Added to Notes ✓" : "Add to Notes";
+        }
 
         if (btn) {
             btn.disabled = false;
@@ -1298,7 +1334,20 @@
         document.getElementById("btn-load-more")?.addEventListener("click", () => loadNextBatchForActiveTab(false));
 
         document.getElementById("btn-orion-summary")?.addEventListener("click", triggerOrionSummary);
+        const syncProfAdviceBtnState = () => {
+            const noteBtn = document.getElementById("btn-prof-add-advice-note");
+            if (!noteBtn || noteBtn.classList.contains("hidden")) return;
+            const alreadyAdded = Bulb.hasNoteForContext("Orion Executive Narrative");
+            noteBtn.disabled = alreadyAdded;
+            noteBtn.textContent = alreadyAdded ? "Added to Notes ✓" : "Add to Notes";
+        };
+        document.addEventListener("bulb:updated", syncProfAdviceBtnState);
+
         document.getElementById("btn-prof-add-advice-note")?.addEventListener("click", () => {
+            if (Bulb.hasNoteForContext("Orion Executive Narrative")) {
+                syncProfAdviceBtnState();
+                return;
+            }
             const grade = document.getElementById("orion-grade")?.textContent?.trim() || "";
             const paras = Array.from(document.querySelectorAll("#orion-narrative p"))
                 .map(p => p.textContent.trim())

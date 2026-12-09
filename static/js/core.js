@@ -381,6 +381,16 @@ window.AppCore = (function () {
                 ? `${this.activeSectionLabel} • ${this.taggedFeature}`
                 : this.activeSectionLabel;
 
+            const normNote = noteText.replace(/\s+/g, " ").toLowerCase();
+            const isDuplicate = this.insights.some(ins =>
+                String(ins.chart_type || "").trim() === sectionLabel &&
+                String(ins.note || "").replace(/\s+/g, " ").trim().toLowerCase() === normNote
+            );
+            if (isDuplicate) {
+                showToast("Already added in notes", "info");
+                return;
+            }
+
             try {
                 await apiCall("/api/insight", {
                     method: "POST",
@@ -437,6 +447,18 @@ window.AppCore = (function () {
                     </ul>
                 </div>
             `).join("");
+
+            document.dispatchEvent(new CustomEvent("bulb:updated", { detail: { insights: this.insights } }));
+        },
+
+        hasNoteForContext(contextSubstr, noteSubstr = "") {
+            const ctxTarget = String(contextSubstr || "").toLowerCase();
+            const noteTarget = String(noteSubstr || "").replace(/\s+/g, " ").trim().toLowerCase();
+            return this.insights.some(ins => {
+                const matchCtx = !ctxTarget || String(ins.chart_type || "").toLowerCase().includes(ctxTarget);
+                const matchNote = !noteTarget || String(ins.note || "").replace(/\s+/g, " ").trim().toLowerCase() === noteTarget;
+                return matchCtx && matchNote;
+            });
         },
 
         getCount() { return this.insights.length; },
@@ -462,14 +484,45 @@ window.AppCore = (function () {
                 document.querySelectorAll(".chart-action-menu.show").forEach(m => m.classList.remove("show"));
             }
 
+            // 1. Close Bulb Notes Drawer on outside click
             const bulbDrawer = document.getElementById("bulb-drawer");
             if (bulbDrawer && !bulbDrawer.classList.contains("hidden")) {
                 const clickedInsideBulb = e.target.closest("#bulb-drawer, #floating-bulb");
                 const clickedNoteTrigger = e.target.closest(
-                    '[id^="add-ins-"], [id^="note-btn-"], #btn-prof-add-advice-note, #btn-sent-add-advice-note, #btn-orion-add-advice-note'
+                    '[id^="add-ins-"], [id^="note-btn-"], [id^="note-orion-msg-"], #btn-prof-add-advice-note, #btn-sent-add-advice-note, #btn-orion-add-advice-note'
                 );
                 if (!clickedInsideBulb && !clickedNoteTrigger) {
                     bulbDrawer.classList.add("hidden");
+                }
+            }
+
+            // 2. Close All Features Explorer accordion bar when clicking outside it
+            const explorerBody = document.getElementById("explorer-body");
+            if (explorerBody && !explorerBody.classList.contains("hidden")) {
+                if (!e.target.closest("#feature-explorer-box")) {
+                    explorerBody.classList.add("hidden");
+                    const chev = document.getElementById("explorer-chevron");
+                    if (chev) chev.textContent = "▼";
+                }
+            }
+
+            // 3. Close any open full-screen overlay modal when clicking its dark backdrop
+            const overlayIds = [
+                "duplicates-modal", "category-sheet-modal", "compare-popup-modal", "heatmap-custom-modal",
+                "sent-cluster-explorer-modal", "insights-detail-modal", "discard-session-modal",
+                "logout-intercept-modal", "export-pdf-modal", "prop-modal", "rename-modal",
+                "delete-modal", "share-modal", "ws-discard-session-modal", "orion-discard-session-modal",
+                "load-modal", "admin-details-modal", "admin-charts-modal", "custom-date-modal", "export-format-modal"
+            ];
+            for (const id of overlayIds) {
+                const modalEl = document.getElementById(id);
+                if (modalEl && !modalEl.classList.contains("hidden") && e.target === modalEl) {
+                    modalEl.classList.add("hidden");
+                    if (id === "compare-popup-modal") {
+                        modalEl.querySelectorAll("canvas").forEach(c => {
+                            try { window.Chart?.getChart(c)?.destroy(); } catch (err) {}
+                        });
+                    }
                 }
             }
         });
