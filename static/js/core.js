@@ -214,16 +214,70 @@ window.AppCore = (function () {
         if (topLinks) topLinks.classList.toggle("hidden", hideTopIcons);
     }
 
-    // 9. Global Flying Progress Widget Controller
+    // 9. Global Flying Progress Widget Controller (Draggable + Auto-Collapse)
+    let progressActive = false;
+    let progressCustomPos = null; // { left, top } when dragged by user
+    let progressJustDragged = false;
+    let progressOpenedAt = 0;
+
+    function applyProgressPosition(pw) {
+        if (!pw) return;
+        if (progressCustomPos) {
+            pw.style.left = `${progressCustomPos.left}px`;
+            pw.style.top = `${progressCustomPos.top}px`;
+            pw.style.transform = "scale(1)";
+        } else {
+            pw.style.left = "";
+            pw.style.top = "";
+            pw.style.transform = "";
+        }
+    }
+
+    function clearProgressInlinePos(pw) {
+        if (!pw) return;
+        pw.style.left = "";
+        pw.style.top = "";
+        pw.style.transform = "";
+    }
+
     const Progress = {
+        isActive() {
+            return progressActive;
+        },
+        isExpanded() {
+            const pw = document.getElementById("progress-widget");
+            return Boolean(progressActive && pw && !pw.classList.contains("widget-hidden"));
+        },
+        minimize() {
+            if (!progressActive) return;
+            const pw = document.getElementById("progress-widget");
+            const fi = document.getElementById("floating-icon");
+            clearProgressInlinePos(pw);
+            pw?.classList.add("widget-hidden");
+            fi?.classList.remove("icon-hidden");
+        },
+        expand() {
+            if (!progressActive) return;
+            progressOpenedAt = Date.now();
+            const pw = document.getElementById("progress-widget");
+            const fi = document.getElementById("floating-icon");
+            fi?.classList.add("icon-hidden");
+            applyProgressPosition(pw);
+            pw?.classList.remove("widget-hidden");
+        },
         start(titleText, statusText, initialPct = 15, stepText = null, abortCtrl = null) {
             activeAbortController = abortCtrl;
+            progressActive = true;
+            progressCustomPos = null;
+            progressOpenedAt = Date.now();
+
             const pw = document.getElementById("progress-widget");
             const fi = document.getElementById("floating-icon");
             const pt = document.getElementById("progress-title");
             const pf = document.getElementById("progress-fill");
             const ps = document.getElementById("progress-status");
 
+            clearProgressInlinePos(pw);
             if (pw) pw.classList.remove("widget-hidden");
             if (fi) fi.classList.add("icon-hidden");
             if (pt) pt.textContent = titleText;
@@ -265,13 +319,17 @@ window.AppCore = (function () {
             if (pf) { pf.style.width = "100%"; pf.style.backgroundColor = "var(--danger)"; }
             if (pt) pt.textContent = titleText || "Failed";
             if (ps) ps.textContent = errorMsg || "Error";
+            setTimeout(() => this.hide(), 1400);
         },
         hide() {
             if (progressInterval) { clearInterval(progressInterval); progressInterval = null; }
             activeAbortController = null;
+            progressActive = false;
+            progressCustomPos = null;
             const pw = document.getElementById("progress-widget");
             const fi = document.getElementById("floating-icon");
             const pf = document.getElementById("progress-fill");
+            clearProgressInlinePos(pw);
             pw?.classList.add("widget-hidden");
             fi?.classList.add("icon-hidden");
             if (pf) pf.style.width = "0%";
@@ -285,7 +343,6 @@ window.AppCore = (function () {
             activeAbortController = null;
             this.fail("Upload Terminated", "Cancelled by user");
             showToast("Upload terminated.", "info");
-            setTimeout(() => this.hide(), 1200);
         }
     };
 
@@ -468,20 +525,84 @@ window.AppCore = (function () {
     document.addEventListener("DOMContentLoaded", () => {
         const pw = document.getElementById("progress-widget");
         const fi = document.getElementById("floating-icon");
-        document.getElementById("btn-min-progress")?.addEventListener("click", () => {
-            pw?.classList.add("widget-hidden");
-            fi?.classList.remove("icon-hidden");
+
+        document.getElementById("btn-min-progress")?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            Progress.minimize();
         });
-        fi?.addEventListener("click", () => {
-            fi.classList.add("icon-hidden");
-            pw?.classList.remove("widget-hidden");
+        fi?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            Progress.expand();
         });
-        document.getElementById("btn-terminate-upload")?.addEventListener("click", () => Progress.terminate());
+        document.getElementById("btn-terminate-upload")?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            Progress.terminate();
+        });
+
+        // Smooth Pointer Dragging for #progress-widget across the entire viewport
+        if (pw) {
+            let isDragging = false;
+            let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+            pw.addEventListener("pointerdown", (e) => {
+                if (e.target.closest("button")) return;
+                const rect = pw.getBoundingClientRect();
+                isDragging = true;
+                progressJustDragged = false;
+                startX = e.clientX;
+                startY = e.clientY;
+                origLeft = rect.left;
+                origTop = rect.top;
+
+                pw.style.transition = "none";
+                pw.style.left = `${origLeft}px`;
+                pw.style.top = `${origTop}px`;
+                pw.style.transform = "scale(1)";
+                pw.classList.add("is-dragging");
+                pw.setPointerCapture?.(e.pointerId);
+            });
+
+            pw.addEventListener("pointermove", (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                if (Math.abs(dx) > 3 || Math.abs(dy) > 3) progressJustDragged = true;
+
+                const maxLeft = Math.max(8, window.innerWidth - pw.offsetWidth - 8);
+                const maxTop = Math.max(8, window.innerHeight - pw.offsetHeight - 8);
+                const nextLeft = Math.min(maxLeft, Math.max(8, origLeft + dx));
+                const nextTop = Math.min(maxTop, Math.max(8, origTop + dy));
+
+                pw.style.left = `${nextLeft}px`;
+                pw.style.top = `${nextTop}px`;
+                progressCustomPos = { left: nextLeft, top: nextTop };
+            });
+
+            const endDrag = (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                pw.style.transition = "";
+                pw.classList.remove("is-dragging");
+                try { pw.releasePointerCapture?.(e.pointerId); } catch (err) {}
+                if (progressJustDragged) {
+                    setTimeout(() => { progressJustDragged = false; }, 60);
+                }
+            };
+            pw.addEventListener("pointerup", endDrag);
+            pw.addEventListener("pointercancel", endDrag);
+        }
 
         document.addEventListener("click", (e) => {
             if (!e.target.closest(".action-dropdown")) {
                 closeFixedDropdown();
                 document.querySelectorAll(".chart-action-menu.show").forEach(m => m.classList.remove("show"));
+            }
+
+            // Auto-collapse expanded Progress Bar into floating icon when clicking anywhere outside it
+            if (!progressJustDragged && Progress.isExpanded() && (Date.now() - progressOpenedAt > 150)) {
+                if (!e.target.closest("#progress-widget, #floating-icon")) {
+                    Progress.minimize();
+                }
             }
 
             // 1. Close Bulb Notes Drawer on outside click

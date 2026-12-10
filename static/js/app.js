@@ -421,6 +421,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function switchView(viewName) {
         document.getElementById("floating-bulb")?.classList.add("hidden");
         document.getElementById("bulb-drawer")?.classList.add("hidden");
+        if (Progress.isExpanded()) Progress.minimize();
 
         Object.values(views).forEach(v => v?.classList.add("hidden"));
         views[viewName]?.classList.remove("hidden");
