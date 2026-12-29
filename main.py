@@ -4,9 +4,9 @@ import datetime
 import threading
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.gzip import GZipMiddleware
-from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from utils import limiter
 from sentiment_engine import _warmup_umap_numba
@@ -35,7 +35,13 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 
 # Rate Limiter Setup
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+async def _silent_rate_limit_handler(request: Request, exc: RateLimitExceeded):
+    return JSONResponse(
+        status_code=429,
+        content={"detail": "Too many attempts. Please try again later."}
+    )
+
+app.add_exception_handler(RateLimitExceeded, _silent_rate_limit_handler)
 
 # Initialize SQLite Database
 database.init_db()

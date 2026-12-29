@@ -6,7 +6,8 @@ from fastapi import APIRouter, Request, HTTPException, Depends, Response, Query,
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse
 from fastapi.security import OAuth2PasswordRequestForm
-from utils import limiter
+from slowapi.util import get_remote_address
+from utils import limiter, check_login_lockout, record_login_failure, reset_login_lockout
 import database
 import auth
 import mailer
@@ -22,11 +23,18 @@ async def home(request: Request):
 
 
 @router.post("/login")
-@limiter.limit("5/minute")
+@limiter.limit("30/minute")
 async def login(request: Request, response: Response, form_data: OAuth2PasswordRequestForm = Depends()):
+    client_ip = get_remote_address(request)
+    if check_login_lockout(form_data.username, client_ip):
+        raise HTTPException(status_code=429, detail="Too many attempts. Please try again later.")
+
     user = auth.authenticate_user(form_data.username, form_data.password)
     if not user:
+        record_login_failure(form_data.username, client_ip)
         raise HTTPException(status_code=401, detail="Incorrect username or password")
+
+    reset_login_lockout(form_data.username, client_ip)
     token = auth.create_access_token(user["username"])
     response.set_cookie(
         key=auth.COOKIE_NAME,
@@ -34,8 +42,8 @@ async def login(request: Request, response: Response, form_data: OAuth2PasswordR
         httponly=True,
         secure=True,
         samesite="strict",
-        max_age=auth.TOKEN_EXPIRE_HOURS * 3600,)
-    
+        max_age=auth.TOKEN_EXPIRE_HOURS * 3600,
+    )
     return {"status": "success", "username": user["username"]}
 
 

@@ -558,7 +558,9 @@ document.addEventListener("DOMContentLoaded", () => {
                         }
                     }, 350);
                 } else if (err) {
-                    err.innerText = "Incorrect username or password";
+                    err.innerText = res.status === 429
+                        ? "Too many attempts. Please try again later."
+                        : "Incorrect username or password";
                     err.classList.remove("hidden");
                 }
             } catch (netErr) {

@@ -1,13 +1,16 @@
 import os
+import time
+import random
 import json
 import glob
 import logging
 import threading
 from contextlib import contextmanager
+import jwt
 import pandas as pd
 from slowapi import Limiter
 from slowapi.util import get_remote_address
-from fastapi import HTTPException, Depends
+from fastapi import HTTPException, Depends, Request
 import auth
 from profiler import get_basic_stats, get_column_profile
 from visuals import get_chart_data
@@ -18,7 +21,65 @@ import config
 TEMP_DIR = config.TEMP_DIR
 os.makedirs(TEMP_DIR, exist_ok=True)
 
-limiter = Limiter(key_func=get_remote_address)
+def get_user_or_ip(request: Request) -> str:
+    """Rate limit key: logged-in user ke liye username (JWT se), warna IP."""
+    token = request.cookies.get(auth.COOKIE_NAME)
+    if token:
+        try:
+            payload = jwt.decode(token, auth.SECRET_KEY, algorithms=[auth.ALGORITHM])
+            username = payload.get("sub")
+            if username:
+                return f"user:{username}"
+        except Exception:
+            pass
+    return f"ip:{get_remote_address(request)}"
+
+limiter = Limiter(key_func=get_user_or_ip)
+
+# Heavy ML/Clustering concurrency cap (max 2 parallel jobs)
+SENTIMENT_SEMAPHORE = threading.Semaphore(2)
+
+# Stepped Login Lockout with Random Jitter (in-memory)
+_LOGIN_LOCKOUTS = {}
+_LOGIN_LOCK = threading.Lock()
+_MAX_FAILED_BEFORE_LOCK = 5
+
+def _login_key(identifier: str, ip: str) -> str:
+    return f"{identifier.strip().lower()}|{ip}"
+
+def check_login_lockout(identifier: str, ip: str) -> bool:
+    key = _login_key(identifier, ip)
+    with _LOGIN_LOCK:
+        entry = _LOGIN_LOCKOUTS.get(key)
+        if not entry:
+            return False
+        if time.time() < entry["locked_until"]:
+            return True
+        # Lock expired; keep tier so repeat attacks get longer lockouts
+        return False
+
+def record_login_failure(identifier: str, ip: str):
+    key = _login_key(identifier, ip)
+    now = time.time()
+    with _LOGIN_LOCK:
+        entry = _LOGIN_LOCKOUTS.get(key, {"fails": 0, "tier": 0, "locked_until": 0.0})
+        entry["fails"] += 1
+        if entry["fails"] >= _MAX_FAILED_BEFORE_LOCK:
+            entry["fails"] = 0
+            entry["tier"] += 1
+            if entry["tier"] == 1:
+                delay = 60 + random.randint(0, 30)     # 1 - 1.5 min
+            elif entry["tier"] == 2:
+                delay = 180 + random.randint(0, 120)   # 3 - 5 min
+            else:
+                delay = 600 + random.randint(0, 300)   # 10 - 15 min
+            entry["locked_until"] = now + delay
+        _LOGIN_LOCKOUTS[key] = entry
+
+def reset_login_lockout(identifier: str, ip: str):
+    key = _login_key(identifier, ip)
+    with _LOGIN_LOCK:
+        _LOGIN_LOCKOUTS.pop(key, None)
 
 
 def _cache_load(s):
